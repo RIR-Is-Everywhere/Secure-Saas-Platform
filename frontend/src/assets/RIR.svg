@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="frame" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ff5262"/>
+      <stop offset="0.48" stop-color="#262329"/>
+      <stop offset="1" stop-color="#777078"/>
+    </linearGradient>
+    <linearGradient id="red" x1="0" y1="0" x2="0.9" y2="1">
+      <stop offset="0" stop-color="#ff2438"/>
+      <stop offset="1" stop-color="#d90020"/>
+    </linearGradient>
+  </defs>
+  <rect x="24" y="24" width="464" height="464" rx="66" fill="#050505" stroke="url(#frame)" stroke-width="9"/>
+  <g fill="url(#red)">
+    <!-- Left R -->
+    <path d="M91 174 H220 C261 174 283 196 283 231 C283 260 266 280 239 288 L301 375 L235 375 L185 307 H157 L126 352 L76 381 L119 278 H215 C230 278 239 270 239 257 C239 245 231 238 216 238 H111 Z"/>
+    <!-- Center I stem -->
+    <path d="M286 238 L326 198 L315 375 H268 Z"/>
+    <!-- Right R -->
+    <path d="M323 174 H407 C447 174 469 196 469 231 C469 260 452 280 425 288 L469 375 H409 L376 307 H350 L340 375 H319 L327 276 H401 C416 276 425 269 425 256 C425 244 416 238 402 238 H326 Z"/>
+    <!-- Signature lightning slash -->
+    <path d="M287 226 L397 83 L338 218 L307 251 Z"/>
+  </g>
+</svg>

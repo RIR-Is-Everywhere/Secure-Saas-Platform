@@ -9,7 +9,11 @@ const CSRF_EXEMPT_PATHS = [
   "/api/v1/auth/register",
   "/api/v1/auth/forgot-password",
   "/api/v1/auth/reset-password",
-  "/api/v1/gateway/verify",
+];
+
+
+const CSRF_EXEMPT_PREFIXES = [
+  "/api/v1/gateway/",
 ];
 
 export const generateCsrfToken = (_req: Request, res: Response): void => {
@@ -30,8 +34,13 @@ export const generateCsrfToken = (_req: Request, res: Response): void => {
   });
 };
 
+
 export const verifyCsrf = (req: Request, _res: Response, next: NextFunction): void => {
-  if (SAFE_METHODS.includes(req.method) || CSRF_EXEMPT_PATHS.includes(req.path)) {
+
+  const isExemptPath = CSRF_EXEMPT_PATHS.includes(req.path);
+  const isExemptPrefix = CSRF_EXEMPT_PREFIXES.some((prefix) => req.path.startsWith(prefix));
+
+  if (SAFE_METHODS.includes(req.method) || isExemptPath || isExemptPrefix) {
     return next();
   }
 

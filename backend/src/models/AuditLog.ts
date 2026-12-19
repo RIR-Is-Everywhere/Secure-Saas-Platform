@@ -11,7 +11,10 @@ export type AuditAction =
   | "API_KEY_CREATED"
   | "API_KEY_REVOKED"
   | "ADMIN_ROLE_UPDATED"
-  | "ADMIN_STATUS_UPDATED";
+  | "ADMIN_STATUS_UPDATED"
+  | "USER_REGISTERED_OTP_SENT"
+  | "EMAIL_VERIFIED";
+
 
 export interface IAuditLog extends Document {
   userId?: mongoose.Types.ObjectId;

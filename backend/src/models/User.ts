@@ -1,5 +1,5 @@
-import mongoose, { Document, Schema } from "mongoose";
 import crypto from "crypto";
+import mongoose, { Document, Schema } from "mongoose";
 import argon2 from "argon2";
 
 export type UserRole = "user" | "admin";
@@ -12,11 +12,14 @@ export interface IUser extends Document {
   role: UserRole;
   plan: SubscriptionPlan;
   isActive: boolean;
+  isEmailVerified: boolean;
+  emailOtpHash?: string;
+  emailOtpExpiresAt?: Date;
   failedLoginAttempts: number;
   lockUntil?: Date;
-  passwordChangedAt?: Date;
   passwordResetToken?: string;
   passwordResetExpires?: Date;
+  passwordChangedAt?: Date;
   createdAt: Date;
   updatedAt: Date;
   comparePassword(candidatePassword: string): Promise<boolean>;
@@ -29,8 +32,8 @@ const userSchema = new Schema<IUser>(
       type: String,
       required: [true, "Name is required"],
       trim: true,
-      minlength: [2, "Name must be at least 2 characters"],
-      maxlength: [60, "Name cannot exceed 60 characters"],
+      minlength: 2,
+      maxlength: 60,
     },
     email: {
       type: String,
@@ -38,11 +41,12 @@ const userSchema = new Schema<IUser>(
       unique: true,
       lowercase: true,
       trim: true,
+      index: true,
     },
     password: {
       type: String,
       required: [true, "Password is required"],
-      minlength: [8, "Password must be at least 8 characters"],
+      minlength: 8,
       select: false,
     },
     role: {
@@ -59,14 +63,23 @@ const userSchema = new Schema<IUser>(
       type: Boolean,
       default: true,
     },
+    isEmailVerified: {
+      type: Boolean,
+      default: false,
+    },
+    emailOtpHash: {
+      type: String,
+      select: false,
+    },
+    emailOtpExpiresAt: {
+      type: Date,
+      select: false,
+    },
     failedLoginAttempts: {
       type: Number,
       default: 0,
     },
     lockUntil: {
-      type: Date,
-    },
-    passwordChangedAt: {
       type: Date,
     },
     passwordResetToken: {
@@ -77,46 +90,34 @@ const userSchema = new Schema<IUser>(
       type: Date,
       select: false,
     },
+    passwordChangedAt: {
+      type: Date,
+        },
+
   },
-  {
-    timestamps: true,
-  }
+  { timestamps: true }
 );
 
-// Hash password with Argon2id before saving to database
 userSchema.pre("save", async function () {
   if (!this.isModified("password")) return;
-
   this.password = await argon2.hash(this.password, {
     type: argon2.argon2id,
     memoryCost: 65536,
     timeCost: 3,
     parallelism: 4,
   });
-
-  if (!this.isNew) {
-    this.passwordChangedAt = new Date(Date.now() - 1000);
-  }
 });
 
-// Verify candidate password against stored Argon2id hash
 userSchema.methods.comparePassword = async function (
   candidatePassword: string
 ): Promise<boolean> {
   return argon2.verify(this.password, candidatePassword);
 };
 
-// Generate a cryptographically random reset token and store its SHA-256 hash
 userSchema.methods.createPasswordResetToken = function (): string {
   const rawToken = crypto.randomBytes(32).toString("hex");
-
-  this.passwordResetToken = crypto
-    .createHash("sha256")
-    .update(rawToken)
-    .digest("hex");
-
-  this.passwordResetExpires = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
-
+  this.passwordResetToken = crypto.createHash("sha256").update(rawToken).digest("hex");
+  this.passwordResetExpires = new Date(Date.now() + 15 * 60 * 1000);
   return rawToken;
 };
 

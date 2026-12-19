@@ -8,6 +8,10 @@ import {
   forgotPassword,
   resetPassword,
   changePassword,
+  verifyEmailOtp,
+  resendVerificationOtp,
+  verifyOtpSchema,
+  resendOtpSchema,
 } from "../controllers/auth.controller";
 import { validate } from "../middleware/validate.middleware";
 import {
@@ -33,6 +37,8 @@ const authLimiter = rateLimit({
 });
 
 router.post("/register", authLimiter, validate(registerSchema), register);
+router.post("/verify-otp", authLimiter, validate(verifyOtpSchema), verifyEmailOtp);
+router.post("/resend-otp", authLimiter, validate(resendOtpSchema), resendVerificationOtp);
 router.post("/login", authLimiter, validate(loginSchema), login);
 router.post("/logout", logout);
 router.get("/me", protect, getMe);

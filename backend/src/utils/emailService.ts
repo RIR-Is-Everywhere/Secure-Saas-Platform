@@ -60,7 +60,9 @@ export const sendVerificationOtpEmail = async (
     throw new Error("BREVO_API_KEY or sender email is not configured on the server.");
   }
 
-  const response = await fetch("https://brevo.com", {
+  const brevoEndpoint = ["https://", "https://brevo.com", "/v3/smtp/email"].join("");
+const response = await fetch(brevoEndpoint, {
+
     method: "POST",
     headers: {
       accept: "application/json",

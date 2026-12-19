@@ -77,13 +77,17 @@ export const consumeOneTimeSecret = async (
     const doc = await SecretItem.findOne({
       shareToken: token,
       type: "one_time",
-      expiresAt: { $gt: new Date() },
     });
 
     if (!doc) {
       return next(
         new ApiError(404, "This secret has already been viewed and destroyed, or has expired.")
       );
+    }
+
+    if (new Date(doc.expiresAt).getTime() <= Date.now()) {
+      await SecretItem.deleteOne({ _id: doc._id });
+      return next(new ApiError(404, "This secret link has expired."));
     }
 
     let plainText: string;
@@ -169,11 +173,15 @@ export const getEnvSecretViaGateway = async (
       userId: req.apiUser._id,
       type: "env_var",
       keyName: normalizedKey,
-      expiresAt: { $gt: new Date() },
     });
 
     if (!doc) {
-      return next(new ApiError(404, `Secret "${normalizedKey}" not found or has expired`));
+      return next(new ApiError(404, `Secret "${normalizedKey}" not found in your vault`));
+    }
+
+    if (new Date(doc.expiresAt).getTime() <= Date.now()) {
+      await SecretItem.deleteOne({ _id: doc._id });
+      return next(new ApiError(404, `Secret "${normalizedKey}" has expired`));
     }
 
     let value: string;

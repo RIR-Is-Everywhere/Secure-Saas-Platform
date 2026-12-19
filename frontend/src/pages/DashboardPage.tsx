@@ -27,6 +27,7 @@ import { CodeSnippets } from "../components/CodeSnippets";
 import { OneTimeSecretBox } from "../components/OneTimeSecretBox";
 import { ConfirmModal } from "../components/ConfirmModal";
 import type { AuthResponse, SubscriptionPlan } from "../types/auth.types";
+import { ServicesPlayground } from "../components/ServicesPlayground";
 
 interface ApiKeyItem {
   id: string;
@@ -475,6 +476,12 @@ export const DashboardPage = () => {
 
             <CodeSnippets apiKey={generatedRawKey || testApiKey} />
             <OneTimeSecretBox />
+                    <ServicesPlayground
+                    apiKey={testApiKey}
+                    onApiKeyChange={setTestApiKey}
+                    onSuccessRequest={loadWorkspaceData}
+/>
+
             <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
               <div className="flex items-center gap-2">
                 <Terminal className="w-5 h-5 text-emerald-400" />

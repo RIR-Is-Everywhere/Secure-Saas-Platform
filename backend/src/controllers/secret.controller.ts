@@ -29,7 +29,6 @@ export const createOneTimeSecret = async (
   next: NextFunction
 ): Promise<void> => {
   try {
-    // Zod দিয়ে ইনপুট ভ্যালিডেট করা হলো
     const parsed = createOneTimeSchema.safeParse(req.body);
     if (!parsed.success) {
       return next(new ApiError(400, parsed.error.issues[0]?.message || "Invalid input data"));
@@ -75,8 +74,7 @@ export const consumeOneTimeSecret = async (
       return next(new ApiError(400, "Invalid secret link token"));
     }
 
-    // Atomically find and delete so it can NEVER be read twice
-    const doc = await SecretItem.findOneAndDelete({
+    const doc = await SecretItem.findOne({
       shareToken: token,
       type: "one_time",
       expiresAt: { $gt: new Date() },
@@ -94,6 +92,8 @@ export const consumeOneTimeSecret = async (
     } catch {
       return next(new ApiError(500, "Failed to decrypt secret data"));
     }
+
+    await SecretItem.deleteOne({ _id: doc._id });
 
     res.status(200).json({
       success: true,
@@ -118,7 +118,6 @@ export const upsertEnvSecretViaGateway = async (
       return next(new ApiError(401, "Unauthorized API key"));
     }
 
-    // Zod দিয়ে ইনপুট ভ্যালিডেট করা হলো
     const parsed = createEnvSecretSchema.safeParse(req.body);
     if (!parsed.success) {
       return next(new ApiError(400, parsed.error.issues[0]?.message || "Invalid input data"));
@@ -170,7 +169,7 @@ export const getEnvSecretViaGateway = async (
       userId: req.apiUser._id,
       type: "env_var",
       keyName: normalizedKey,
-      expiresAt: { $gt: new Date() }, // মেয়াদ আছে কি না তা চেক করা হলো
+      expiresAt: { $gt: new Date() },
     });
 
     if (!doc) {

@@ -1,6 +1,10 @@
 import mongoose from "mongoose";
 import { Response, NextFunction } from "express";
 import { User } from "../models/User";
+import { ApiKey } from "../models/ApiKey";
+import { AuditLog } from "../models/AuditLog";
+import { SecretItem } from "../models/SecretItem";
+import { AppEvent } from "../models/AppEvent";
 import { ApiError } from "../utils/ApiError";
 import { AuthRequest } from "../middleware/auth.middleware";
 import { UpdateUserRoleInput, UpdateUserStatusInput } from "../validators/user.validator";
@@ -12,7 +16,7 @@ export const getAllUsers = async (
 ): Promise<void> => {
   try {
     const users = await User.find()
-      .select("name email role plan isActive createdAt")
+      .select("name email role plan isActive isEmailVerified createdAt")
       .sort({ createdAt: -1 });
 
     res.status(200).json({
@@ -26,6 +30,7 @@ export const getAllUsers = async (
           role: u.role,
           plan: u.plan,
           isActive: u.isActive,
+          isEmailVerified: Boolean((u as unknown as { isEmailVerified?: boolean }).isEmailVerified),
           createdAt: u.createdAt,
         })),
       },
@@ -122,6 +127,47 @@ export const updateUserStatus = async (
           plan: updatedUser.plan,
           isActive: updatedUser.isActive,
         },
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// Get Full Platform Telemetry & All Users Data (Super Admin Only)
+export const getAdminSystemOverview = async (
+  _req: AuthRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const [users, apiKeys, recentAuditLogs, recentAppEvents, totalSecretsCount] =
+      await Promise.all([
+        User.find().sort({ createdAt: -1 }),
+        ApiKey.find().populate("userId", "name email plan").sort({ createdAt: -1 }),
+        AuditLog.find().populate("userId", "name email").sort({ createdAt: -1 }).limit(50),
+        AppEvent.find().populate("userId", "name email").sort({ createdAt: -1 }).limit(30),
+        SecretItem.countDocuments(),
+      ]);
+
+    const totalRequests = apiKeys.reduce((acc, k) => acc + (k.usageCount || 0), 0);
+
+    res.status(200).json({
+      success: true,
+      data: {
+        stats: {
+          totalUsers: users.length,
+          verifiedUsers: users.filter((u) => Boolean((u as unknown as { isEmailVerified?: boolean }).isEmailVerified)).length,
+          totalApiKeys: apiKeys.length,
+          activeApiKeys: apiKeys.length,
+          totalApiRequests: totalRequests,
+          totalSecretsStored: totalSecretsCount,
+          totalAppEvents: recentAppEvents.length,
+        },
+        users,
+        apiKeys,
+        recentAuditLogs,
+        recentAppEvents,
       },
     });
   } catch (error) {
